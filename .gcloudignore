@@ -1,0 +1,9 @@
+# Files gcloud never uploads to Cloud Build (secrets and local state)
+.env
+.env.*
+!.env.example
+.venv/
+__pycache__/
+.pytest_cache/
+.git/
+.claude/
