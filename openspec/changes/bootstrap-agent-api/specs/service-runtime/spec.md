@@ -18,11 +18,15 @@ All settings SHALL come from environment variables, optionally loaded from a loc
 - **THEN** startup fails with a message naming that setting
 
 ### Requirement: Health check
-`GET /healthz` SHALL respond `200` with `{ "status": "ok" }` without calling any model provider or external service.
+`GET /healthz` and its alias `GET /health` SHALL each respond `200` with `{ "status": "ok" }` without calling any model provider or external service. The alias exists because the Cloud Run `*.run.app` front end reserves paths ending in `z`, so `/healthz` never reaches the container there.
 
 #### Scenario: Liveness probe
-- **WHEN** Cloud Run probes `GET /healthz`
+- **WHEN** a probe or client calls `GET /healthz` or `GET /health` on the container
 - **THEN** the API responds `200` within a few milliseconds, even when no provider is reachable
+
+#### Scenario: Health check on Cloud Run
+- **WHEN** a client calls `GET /health` on the Cloud Run service URL
+- **THEN** the API responds `200` with `{ "status": "ok" }`
 
 ### Requirement: Container listens on the platform port
 The container SHALL listen on `0.0.0.0` at the port given by the `PORT` environment variable, defaulting to `8080`. It SHALL run as a non-root user.

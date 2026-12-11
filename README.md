@@ -7,9 +7,9 @@ A small backend for the ProfileLens app. It implements ProfileLens backend proto
 - `GET /sources/{sourceId}` returns the ingestion status.
 - `POST /chat` streams an answer as Server-Sent Events, from Gemini, OpenAI or Claude.
 
-It also has `GET /models`, `GET /healthz`, and Swagger UI at `/docs`.
+It also has `GET /models`, `GET /healthz` (alias `GET /health`; use the alias on Cloud Run, whose `*.run.app` front end reserves paths ending in `z`), and Swagger UI at `/docs`.
 
-Everything except `/healthz`, `/docs` and `/openapi.json` needs an `X-API-Key` header.
+Everything except `/healthz`, `/health`, `/docs` and `/openapi.json` needs an `X-API-Key` header.
 
 ## Run locally with uv
 
@@ -45,6 +45,12 @@ To point ProfileLens at a local server, set `profile-lens/public/config.json` to
 `{ "apiBaseUrl": "http://localhost:8080" }`. The app sends no API key yet, so start the API with
 `AUTH_DISABLED=true` for that.
 
+Here ProfileLens runs against a local agent-api with `anthropic:claude-sonnet-5-5`. The source is
+`https://karpathy.ai/` (one of the app's sample profiles), and the question is "Give me a short
+profile summary of this person.":
+
+![ProfileLens chat with a profile summary streamed from agent-api](docs/images/chat-profile-summary.png)
+
 Some sites, such as LinkedIn, block anonymous fetches. Their sources end as `failed`, and the
 app shows the URL as unread.
 
@@ -61,6 +67,9 @@ The image never contains a `.env`, and it runs as a non-root user on `$PORT` (de
 ## Deploy to Google Cloud Run
 
 ### One-time setup
+
+Fill in the values at the top of `deploy/gcp-setup.sh` (blank secrets are prompted for, hidden)
+and run `bash deploy/gcp-setup.sh`. It is safe to re-run. The manual equivalent:
 
 ```bash
 export PROJECT_ID=my-project REGION=us-central1
@@ -120,7 +129,7 @@ gcloud run services update-traffic agent-api --region "$REGION" --to-revisions=<
 
 ## Load testing with k6
 
-`loadtest/k6/chat.js` checks `/healthz`, ingests `https://example.com` once, then streams
+`loadtest/k6/chat.js` checks `/health`, ingests `https://example.com` once, then streams
 `POST /chat` with the keyless `echo:default` model. Each iteration also checks that a request
 without a key gets 401. The test measures the API's own overhead, not provider latency, and
 costs nothing.

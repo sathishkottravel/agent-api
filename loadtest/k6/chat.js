@@ -36,7 +36,8 @@ const json = { 'Content-Type': 'application/json' };
 const authed = { ...json, 'X-API-Key': API_KEY };
 
 export function setup() {
-  const health = http.get(`${BASE_URL}/healthz`);
+  // /health, not /healthz: Cloud Run's *.run.app front end reserves paths ending in "z".
+  const health = http.get(`${BASE_URL}/health`);
   if (health.status !== 200) fail(`health check failed: ${health.status}`);
 
   const ingest = http.post(

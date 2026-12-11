@@ -132,7 +132,7 @@
 
 ## 8. Docker and Cloud Run
 
-- [ ] 8.1 Add a multi-stage `Dockerfile` and a `.dockerignore`, following design §9. Verify all of the following:
+- [x] 8.1 Add a multi-stage `Dockerfile` and a `.dockerignore`, following design §9. Verify all of the following:
   - `docker build -t agent-api .` succeeds.
   - `docker run -p 8080:8080 -e API_KEYS=dev -e ENABLE_ECHO_MODEL=true -e DEFAULT_MODEL=echo:default agent-api` serves `/healthz`.
   - `docker run --rm agent-api id -u` is not 0.
@@ -159,15 +159,15 @@
 
 ## 10. Integration check
 
-- [ ] 10.1 Run an end-to-end check with the frontend:
+- [x] 10.1 Run an end-to-end check with the frontend:
   1. Run the API locally with `AUTH_DISABLED=true`.
   2. Set `profile-lens/public/config.json` `apiBaseUrl` to `http://localhost:8080`, but don't commit that change.
   3. Ingest a public URL in the app and ask a question.
   4. Press Stop during a reply.
 
   Verify that the reply streams with a citation, and that Stop ends generation, which shows in the server log.
-- [ ] 10.2 Deploy to Cloud Run with `deploy/cloudrun.sh`. Verify that:
-  - `/healthz` returns 200 and `/docs` loads.
+- [x] 10.2 Deploy to Cloud Run with `deploy/cloudrun.sh`. Verify that:
+  - `/health` returns 200 (`/healthz` is reserved by the `*.run.app` front end) and `/docs` loads.
   - `POST /chat` without a key returns 401.
   - The k6 smoke test passes against the service URL, with echo enabled for the run.
 

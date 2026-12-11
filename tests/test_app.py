@@ -7,10 +7,16 @@ from conftest import HEADERS, KEY, chat_body, make_settings
 from agent_api.app import create_app
 
 
-async def test_healthz_is_public(client):
-    r = await client.get("/healthz")
+@pytest.mark.parametrize("path", ["/healthz", "/health"])
+async def test_health_is_public(client, path):
+    r = await client.get(path)
     assert r.status_code == 200
     assert r.json() == {"status": "ok"}
+
+
+async def test_health_alias_is_public_in_openapi(client):
+    spec = (await client.get("/openapi.json")).json()
+    assert "security" not in spec["paths"]["/health"]["get"]
 
 
 async def test_preflight_allowed_origin(client):

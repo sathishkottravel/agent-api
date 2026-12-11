@@ -38,7 +38,10 @@ _END = object()
 # ---- health ---------------------------------------------------------------------------------
 
 
+# /health is the alias for Cloud Run: its *.run.app front end reserves paths ending in "z",
+# so /healthz never reaches the container there.
 @public.get("/healthz", tags=["ops"], summary="Liveness check")
+@public.get("/health", tags=["ops"], summary="Liveness check (alias of /healthz, use on Cloud Run)")
 async def healthz() -> dict[str, str]:
     return {"status": "ok"}
 

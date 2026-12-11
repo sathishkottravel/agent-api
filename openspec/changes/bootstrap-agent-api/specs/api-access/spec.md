@@ -39,7 +39,7 @@ The service SHALL refuse to start when no API key is configured. The only except
 The health check, the interactive API docs, and the OpenAPI schema SHALL be reachable without an API key. CORS preflight (`OPTIONS`) requests SHALL be reachable without an API key too.
 
 #### Scenario: Health without key
-- **WHEN** a client calls `GET /healthz` without `X-API-Key`
+- **WHEN** a client calls `GET /healthz` or `GET /health` without `X-API-Key`
 - **THEN** the API responds `200`
 
 #### Scenario: Preflight without key

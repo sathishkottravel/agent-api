@@ -6,6 +6,7 @@ set -euo pipefail
 usage() {
   cat >&2 <<'USAGE'
 Usage: PROJECT_ID=<gcp-project> [REGION=us-central1] [SERVICE=agent-api] deploy/cloudrun.sh
+       (any of these settings can also be set in deploy/gcp-setup.env)
 
 Optional settings:
   PROVIDERS        providers whose key secret to mount (default: "google_genai openai anthropic")
@@ -17,7 +18,27 @@ USAGE
   exit 2
 }
 
+# Non-secret settings may come from deploy/gcp-setup.env (shared with gcp-setup.sh).
+# Only the names below are read; the key values in that file are never used here, because
+# the keys reach Cloud Run through Secret Manager. Environment variables win over the file.
+ENV_FILE="$(dirname "$0")/gcp-setup.env"
+SETTINGS="PROJECT_ID REGION SERVICE PROVIDERS DEFAULT_MODEL ALLOWED_MODELS CORS_ORIGINS ENABLE_ECHO_MODEL"
+if [[ -f "${ENV_FILE}" ]]; then
+  while IFS='=' read -r key value || [[ -n "${key}" ]]; do   # also reads a last line without a newline
+    [[ " ${SETTINGS} " == *" ${key} "* ]] || continue     # skip secrets, comments, unknown names
+    [[ -n "${!key:-}" ]] && continue
+    value="${value%$'\r'}"; value="${value#\'}"; value="${value%\'}"; value="${value#\"}"; value="${value%\"}"
+    export "${key}=${value}"
+  done < "${ENV_FILE}"
+fi
+
 [[ -n "${PROJECT_ID:-}" ]] || { echo "error: PROJECT_ID is not set" >&2; usage; }
+
+# Git Bash on Windows: the gcloud shell wrapper needs a real Python, so use the SDK's bundled one.
+if [[ -z "${CLOUDSDK_PYTHON:-}" ]] && gcloud_bin="$(command -v gcloud 2>/dev/null)"; then
+  bundled="$(dirname "${gcloud_bin}")/../platform/bundledpython/python.exe"
+  [[ -x "${bundled}" ]] && export CLOUDSDK_PYTHON="${bundled}"
+fi
 REGION="${REGION:-us-central1}"
 SERVICE="${SERVICE:-agent-api}"
 PROVIDERS="${PROVIDERS:-google_genai openai anthropic}"
