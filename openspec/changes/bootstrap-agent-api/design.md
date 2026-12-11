@@ -44,7 +44,7 @@ src/agent_api/
   protocol.py      Pydantic models: IngestRequest, IngestionStatus, ChatRequest, stream events
   sources.py       SourceStore + fetch/extract + private-address guard
   models.py        model registry, provider streaming, echo model, error mapping
-  routes.py        /healthz, /models, /sources, /chat
+  routes.py        /healthz (+ /health alias), /models, /sources, /chat
 tests/             pytest
 ```
 
@@ -124,7 +124,7 @@ The generator works like this:
 - **The dependency**: `APIKeyHeader(name="X-API-Key", auto_error=False)` is wrapped in a dependency. It checks the key against `settings.api_keys` with `hmac.compare_digest` over every key, and raises 401 `{ "detail": "invalid or missing API key" }` on a mismatch.
 - **Where it applies**:
   - It is attached to the protected router, which serves `/sources`, `/chat` and `/models`.
-  - The public router serves `/healthz`.
+  - The public router serves `/healthz` and its alias `/health`. The alias exists for Cloud Run, whose `*.run.app` front end reserves paths ending in `z`.
   - FastAPI's `/docs` and `/openapi.json` sit outside both routers, so they stay public.
   - `CORSMiddleware` answers preflight before routing, so `OPTIONS` never reaches the dependency.
 - **Swagger**: FastAPI adds the security scheme to OpenAPI automatically, which gives Swagger its Authorize button.
@@ -206,7 +206,7 @@ The README lists the one-time setup:
 
 `loadtest/k6/chat.js` reads `BASE_URL`, `API_KEY` and `PROFILE=smoke|load` from the environment.
 
-- **Setup**: `setup()` checks `/healthz`. It then ingests `https://example.com` once and passes the `sourceId` to the VUs.
+- **Setup**: `setup()` checks `/health` (the alias, so the same script works against Cloud Run). It then ingests `https://example.com` once and passes the `sourceId` to the VUs.
 - **Iteration**: each VU iteration sends `POST /chat` with `model: "echo:default"`. k6 reads the whole SSE body, and the checks confirm the following:
   - The status is 200.
   - The body contains `"type":"text-delta"`.
@@ -252,7 +252,7 @@ Because k6 uses the echo model, the load test measures the API's own overhead, n
 1. Implement and pass the tests locally: `uv run pytest`.
 2. Run locally with `uv run agent-api`, then point ProfileLens `public/config.json` at `http://localhost:8080`. Use `AUTH_DISABLED=true` until the frontend sends a key.
 3. Build and run with Docker, then run the k6 smoke test against the container.
-4. Do the one-time GCP setup, then run `deploy/cloudrun.sh`. Smoke test `/healthz`, then `/docs` with a key, then k6 smoke against the Cloud Run URL.
+4. Do the one-time GCP setup, then run `deploy/cloudrun.sh`. Smoke test `/health` (`/healthz` is unreachable on `*.run.app`), then `/docs` with a key, then k6 smoke against the Cloud Run URL.
 5. Rollback: `gcloud run services update-traffic agent-api --to-revisions=<previous>=100`.
 
 ## Open Questions
