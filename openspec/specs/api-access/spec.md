@@ -35,6 +35,21 @@ The service SHALL refuse to start when no API key is configured. The only except
 - **WHEN** authentication is disabled by configuration
 - **THEN** protected endpoints accept requests without `X-API-Key`, and a warning is logged at startup
 
+### Requirement: Chat is rate limited per caller
+The API SHALL limit `POST /chat` to a configurable number of requests per minute for each API key, 20 by default. When authentication is disabled, it SHALL count per client address instead. Over the limit, it SHALL respond HTTP 429 with a JSON error and a `Retry-After` header, and SHALL call no model. Requests rejected for a missing or wrong key, or a malformed body, SHALL NOT count. A limit of `0` SHALL disable rate limiting.
+
+#### Scenario: Limit exceeded
+- **WHEN** a client sends more `POST /chat` requests in a minute than the limit, with the same key
+- **THEN** the API responds `429` with `Retry-After` to the excess requests and no model is called for them
+
+#### Scenario: Separate callers
+- **WHEN** one API key has used up its limit
+- **THEN** requests with another valid key are still accepted
+
+#### Scenario: Limit disabled
+- **WHEN** the limit is configured as `0`
+- **THEN** no `POST /chat` request is rejected for its rate
+
 ### Requirement: Public operational endpoints
 The health check, the interactive API docs, and the OpenAPI schema SHALL be reachable without an API key. CORS preflight (`OPTIONS`) requests SHALL be reachable without an API key too.
 

@@ -2,7 +2,7 @@
 
 from typing import Annotated, Any
 
-from pydantic import SecretStr, field_validator
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 DEFAULT_ALLOWED_MODELS = [
@@ -50,6 +50,7 @@ class Settings(BaseSettings):
     model_timeout_seconds: float = 60
 
     # Limits
+    chat_rate_limit_per_minute: int = Field(default=20, ge=0)  # per API key; 0 disables
     max_history_messages: int = 20
     max_question_chars: int = 4000
     max_sources_per_chat: int = 5

@@ -27,6 +27,11 @@ def test_invalid_integer_names_the_setting(monkeypatch):
     assert "max_question_chars" in str(info.value)
 
 
+def test_negative_rate_limit_is_rejected():
+    with pytest.raises(ValidationError, match="chat_rate_limit_per_minute"):
+        Settings(_env_file=None, chat_rate_limit_per_minute=-1)
+
+
 def test_comma_separated_lists(monkeypatch):
     monkeypatch.setenv("API_KEYS", "old-key, new-key")
     monkeypatch.setenv("CORS_ORIGINS", "http://a.example,http://b.example")
