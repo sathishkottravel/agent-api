@@ -1,6 +1,6 @@
 // Basic k6 load test for agent-api, run against the keyless echo model.
 //   k6 run -e BASE_URL=http://localhost:8080 -e API_KEY=dev -e PROFILE=smoke loadtest/k6/chat.js
-// The target needs ENABLE_ECHO_MODEL=true.
+// The target needs ENABLE_ECHO_MODEL=true and CHAT_RATE_LIMIT_PER_MINUTE=0.
 import http from 'k6/http';
 import { check, fail } from 'k6';
 

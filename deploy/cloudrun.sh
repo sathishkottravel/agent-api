@@ -14,6 +14,7 @@ Optional settings:
   ALLOWED_MODELS   comma-separated allow-list (default: the app's built-in list)
   CORS_ORIGINS     comma-separated browser origins (default: http://localhost:4200)
   ENABLE_ECHO_MODEL  true to enable echo:default, e.g. for a k6 run (default: false)
+  CHAT_RATE_LIMIT_PER_MINUTE  chat requests per minute per API key, 0 for no limit (default: 20)
 USAGE
   exit 2
 }
@@ -22,7 +23,7 @@ USAGE
 # Only the names below are read; the key values in that file are never used here, because
 # the keys reach Cloud Run through Secret Manager. Environment variables win over the file.
 ENV_FILE="$(dirname "$0")/gcp-setup.env"
-SETTINGS="PROJECT_ID REGION SERVICE PROVIDERS DEFAULT_MODEL ALLOWED_MODELS CORS_ORIGINS ENABLE_ECHO_MODEL"
+SETTINGS="PROJECT_ID REGION SERVICE PROVIDERS DEFAULT_MODEL ALLOWED_MODELS CORS_ORIGINS ENABLE_ECHO_MODEL CHAT_RATE_LIMIT_PER_MINUTE"
 if [[ -f "${ENV_FILE}" ]]; then
   while IFS='=' read -r key value || [[ -n "${key}" ]]; do   # also reads a last line without a newline
     [[ " ${SETTINGS} " == *" ${key} "* ]] || continue     # skip secrets, comments, unknown names
@@ -61,6 +62,9 @@ done
 env_vars="^|^DEFAULT_MODEL=${DEFAULT_MODEL}|CORS_ORIGINS=${CORS_ORIGINS}|ENABLE_ECHO_MODEL=${ENABLE_ECHO_MODEL}"
 if [[ -n "${ALLOWED_MODELS:-}" ]]; then
   env_vars+="|ALLOWED_MODELS=${ALLOWED_MODELS}"
+fi
+if [[ -n "${CHAT_RATE_LIMIT_PER_MINUTE:-}" ]]; then
+  env_vars+="|CHAT_RATE_LIMIT_PER_MINUTE=${CHAT_RATE_LIMIT_PER_MINUTE}"
 fi
 
 cd "$(dirname "$0")/.."

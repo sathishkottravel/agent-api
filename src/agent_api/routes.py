@@ -15,6 +15,7 @@ from fastapi.responses import StreamingResponse
 from . import protocol as p
 from .auth import require_api_key
 from .models import Finish, Message, ModelError, ModelRegistry, classify
+from .ratelimit import chat_limit, chat_limit_disabled, limiter
 from .settings import Settings
 from .sources import FetchError, FetchedPage, Source, SourceStore, extract
 
@@ -175,8 +176,10 @@ async def event_stream(
         },
         400: {"description": "Invalid request, limit exceeded, or model not allowed"},
         401: {"description": "Missing or invalid API key"},
+        429: {"description": "Rate limit exceeded; retry after the `Retry-After` seconds"},
     },
 )
+@limiter.limit(chat_limit, exempt_when=chat_limit_disabled)
 async def chat(body: p.ChatRequest, request: Request) -> StreamingResponse:
     state = request.app.state
     settings: Settings = state.settings

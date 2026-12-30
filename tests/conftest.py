@@ -5,6 +5,7 @@ import httpx
 import pytest
 
 from agent_api.app import create_app
+from agent_api.ratelimit import limiter
 from agent_api.settings import Settings
 from agent_api.sources import FetchedPage
 
@@ -34,6 +35,12 @@ def make_settings(**overrides: Any) -> Settings:
 
 async def fake_fetch(url: str) -> FetchedPage:
     return FetchedPage(url=url, content_type="text/html", body=PROFILE_HTML)
+
+
+@pytest.fixture(autouse=True)
+def reset_rate_limits() -> None:
+    """The limiter is module-level, so its counters would leak between tests."""
+    limiter.reset()
 
 
 @pytest.fixture

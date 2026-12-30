@@ -111,6 +111,7 @@ You can override these variables:
 | `ALLOWED_MODELS` | the app's built-in list |
 | `CORS_ORIGINS` | `http://localhost:4200` |
 | `ENABLE_ECHO_MODEL` | `false` |
+| `CHAT_RATE_LIMIT_PER_MINUTE` | the app's default (20) |
 
 If you use only some providers, set `PROVIDERS`, for example `PROVIDERS=anthropic`.
 
@@ -134,8 +135,10 @@ gcloud run services update-traffic agent-api --region "$REGION" --to-revisions=<
 without a key gets 401. The test measures the API's own overhead, not provider latency, and
 costs nothing.
 
-**The target must run with `ENABLE_ECHO_MODEL=true`.** On Cloud Run, deploy with
-`ENABLE_ECHO_MODEL=true deploy/cloudrun.sh` for the test, then deploy again without it.
+**The target must run with `ENABLE_ECHO_MODEL=true` and `CHAT_RATE_LIMIT_PER_MINUTE=0`**, otherwise
+the chat calls get 429s. On Cloud Run, deploy with
+`ENABLE_ECHO_MODEL=true CHAT_RATE_LIMIT_PER_MINUTE=0 deploy/cloudrun.sh` for the test, then deploy
+again without them.
 
 | `PROFILE` | Shape |
 |---|---|
@@ -148,7 +151,7 @@ Start a local target (environment variables override `.env`, so this turns key c
 `.env` has `AUTH_DISABLED=true`):
 
 ```bash
-PORT=8080 API_KEYS=dev AUTH_DISABLED=false ENABLE_ECHO_MODEL=true uv run agent-api
+PORT=8080 API_KEYS=dev AUTH_DISABLED=false ENABLE_ECHO_MODEL=true CHAT_RATE_LIMIT_PER_MINUTE=0 uv run agent-api
 ```
 
 With a local k6:
@@ -184,6 +187,7 @@ variables override it. Invalid values stop startup with the setting's name.
 | `ANTHROPIC_API_KEY` | (none) | Key for `anthropic:` models. |
 | `MAX_OUTPUT_TOKENS` | `1024` | Output token limit per reply. |
 | `MODEL_TIMEOUT_SECONDS` | `60` | Timeout of each model call. |
+| `CHAT_RATE_LIMIT_PER_MINUTE` | `20` | `POST /chat` requests per minute per API key (per client IP with `AUTH_DISABLED=true`). More get a 429. `0` disables the limit. |
 | `MAX_HISTORY_MESSAGES` | `20` | History messages kept, most recent first. |
 | `MAX_QUESTION_CHARS` | `4000` | Longer questions get a 400. |
 | `MAX_SOURCES_PER_CHAT` | `5` | More `sourceIds` get a 400. |

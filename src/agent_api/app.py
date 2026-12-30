@@ -12,10 +12,12 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from slowapi.errors import RateLimitExceeded
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from .auth import check_auth_config
 from .models import ModelRegistry
+from .ratelimit import rate_limit_handler
 from .routes import protected, public
 from .settings import Settings
 from .sources import SourceStore, fetch_page
@@ -88,6 +90,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.fetch_page = functools.partial(fetch_page, timeout=settings.fetch_timeout_seconds)
 
     app.add_exception_handler(RequestValidationError, validation_error_handler)
+    app.add_exception_handler(RateLimitExceeded, rate_limit_handler)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
